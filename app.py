@@ -23,7 +23,7 @@ def get_curve() -> pd.DataFrame:
     try:
         return data.load_curve()
     except FileNotFoundError:
-        return data.build_dataset()
+        return data.build_dataset()  # first run with no saved data
 
 
 @st.cache_data(show_spinner="Running the out-of-sample backtest...")
@@ -61,9 +61,12 @@ st.title("UK Gilt Curve Forecasting & Portfolio Risk")
 st.caption(f"Bank of England nominal spot curves, {len(model_panel):,} business days to "
            f"**{val_date:%d %b %Y}**. Nelson-Siegel factor model, VAR forecasts, full-revaluation risk.")
 if st.sidebar.button("Refresh BoE data now"):
-    data.build_dataset()
-    st.cache_data.clear()
-    st.rerun()
+    try:
+        data.build_dataset()
+        st.cache_data.clear()
+        st.rerun()
+    except Exception as exc:
+        st.sidebar.warning(f"Refresh failed, still showing saved data. ({exc})")
 st.sidebar.markdown("**Settings**")
 horizon = st.sidebar.selectbox("Forecast horizon (months)", config.FORECAST_HORIZONS_M, index=2)
 

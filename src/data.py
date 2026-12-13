@@ -73,7 +73,7 @@ def _to_dates(col: pd.Series) -> pd.Series:
 
 def parse_workbook(xls_bytes: bytes) -> pd.DataFrame:
     """Read the nominal spot curve sheet of one BoE workbook into a wide frame."""
-    book = pd.ExcelFile(io.BytesIO(xls_bytes))
+    book = pd.ExcelFile(io.BytesIO(xls_bytes), engine="openpyxl")
     sheet = next((s for s in book.sheet_names if SPOT_SHEET.search(s.strip())), None)
     if sheet is None:
         return pd.DataFrame()
@@ -95,9 +95,12 @@ def parse_workbook(xls_bytes: bytes) -> pd.DataFrame:
     return values
 
 
-def _parse_zip(zip_path: Path) -> list[pd.DataFrame]:
+def _parse_zip(zip_path: Path, problems: list[str] | None = None) -> list[pd.DataFrame]:
     frames = []
+    problems = problems if problems is not None else []
     with zipfile.ZipFile(zip_path) as zf:
+        if not any("GLC Nominal" in n for n in zf.namelist()):
+            problems.append(f"{zip_path.name} has no GLC Nominal workbook; it contains {zf.namelist()[:6]}")
         for name in zf.namelist():
             if ("GLC Nominal" in name and "daily" in name.lower()
                     and name.lower().endswith((".xlsx", ".xls"))):
@@ -107,7 +110,8 @@ def _parse_zip(zip_path: Path) -> list[pd.DataFrame]:
                 try:
                     df = parse_workbook(zf.read(name))
                 except Exception as exc:  # e.g. an old .xls needing xlrd; we only need 2005+
-                    print(f"[data] skipped {name}: {exc}")
+                    print(f"[data] skipped {name}: {exc!r}")
+                    problems.append(f"{name}: {exc!r}")
                     continue
                 if not df.empty and df.index.max() >= pd.Timestamp(config.SAMPLE_START):
                     frames.append(df)
@@ -117,14 +121,31 @@ def _parse_zip(zip_path: Path) -> list[pd.DataFrame]:
 # --------------------------------------------------------------------------- #
 # Public API
 # --------------------------------------------------------------------------- #
-def build_dataset(save: bool = True) -> pd.DataFrame:
-    """Download (with caching), parse, clean and save the spot curve panel."""
+def build_dataset(save: bool = True, fallback_to_saved: bool = False) -> pd.DataFrame:
+    """Download (with caching), parse, clean and save the spot curve panel.
+
+    With fallback_to_saved=True, a failed download or parse returns the last
+    saved panel instead of stopping (used by the dashboard's refresh button).
+    """
+    try:
+        return _build(save)
+    except Exception as exc:
+        saved = config.DATA_DIR / "gilt_spot_curve.csv"
+        if fallback_to_saved and saved.exists():
+            print(f"[data] refresh failed, using saved data instead: {exc}")
+            return load_curve()
+        raise
+
+
+def _build(save: bool) -> pd.DataFrame:
     archive = _download(config.BOE_ARCHIVE_URL, config.RAW_DIR / "glcnominalddata.zip", 24 * 7)
     latest = _download(config.BOE_LATEST_URL, config.RAW_DIR / "latest-yield-curve-data.zip", 6)
 
-    frames = _parse_zip(archive) + _parse_zip(latest)  # latest last, so it wins on overlap
+    problems: list[str] = []
+    frames = _parse_zip(archive, problems) + _parse_zip(latest, problems)  # latest wins on overlap
     if not frames:
-        raise RuntimeError("No nominal spot curve data found in the BoE files.")
+        detail = "; ".join(problems[:5]) or "no matching workbooks"
+        raise RuntimeError(f"No nominal spot curve data found in the BoE files ({detail}).")
 
     curve = pd.concat(frames).sort_index()
     curve = curve[~curve.index.duplicated(keep="last")]
