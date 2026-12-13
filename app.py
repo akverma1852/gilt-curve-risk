@@ -91,8 +91,8 @@ with tab1:
                "covers back to 2005).")
     past = curve.loc[:pd.Timestamp(compare)].iloc[-1]
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=fc_h.index, y=fc_h["upper"], line=dict(width=0), showlegend=False, hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=fc_h.index, y=fc_h["lower"], fill="tonexty", fillcolor="rgba(244,114,48,0.15)",
+    fig.add_trace(go.Scatter(x=fc_h.index, y=fc_h["upper"], mode="lines", line=dict(width=0), showlegend=False, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=fc_h.index, y=fc_h["lower"], mode="lines", fill="tonexty", fillcolor="rgba(244,114,48,0.15)",
                              line=dict(width=0), name="95% band", hoverinfo="skip"))
     fig.add_trace(go.Scatter(x=past.index, y=past.values, name=f"{past.name:%d %b %Y}",
                              line=dict(color=AQUA, width=2), mode="lines+markers"))
