@@ -2,7 +2,7 @@
 
 A live, self-updating Python project that forecasts the UK government bond (gilt) yield curve and measures the interest rate risk of a gilt portfolio. The data comes from the Bank of England, refreshes every weekday through GitHub Actions, and feeds a Streamlit dashboard.
 
-**Live app:** [gilt-curve-risk.streamlit.app](https://gilt-curve-risk.streamlit.app) · **Author:** Aditya Verma, CFA Level I Candidate
+**Live app:** [gilt-curve-risk.streamlit.app](https://gilt-curve-risk.streamlit.app) · **Report:** [Where the Gilt Curve Bites (PDF)](report/Where_the_Gilt_Curve_Bites.pdf) · **Author:** Aditya Verma, CFA Level I Candidate
 
 ![Curve and forecast](outputs/charts/1_curve_forecast.png)
 
