@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.DS_Store
+data/raw/
+.pytest_cache/
+.agents/
+.claude/

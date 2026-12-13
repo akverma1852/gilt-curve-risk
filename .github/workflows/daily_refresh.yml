@@ -1,0 +1,39 @@
+# Pulls the latest Bank of England curves every weekday, reruns the models
+# and commits the refreshed data and charts. The live Streamlit app redeploys
+# from the new commit, so the dashboard stays current with no manual work.
+name: Daily BoE refresh
+
+on:
+  schedule:
+    - cron: "17 13 * * 1-5"   # 13:17 UTC on weekdays (BoE publishes by noon next business day)
+  workflow_dispatch:           # lets you run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Run pipeline
+        run: python run_pipeline.py
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: Commit refreshed data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/gilt_spot_curve.csv outputs/
+          git diff --cached --quiet || git commit -m "Daily BoE data refresh $(date -u +%F)"
+          git push
