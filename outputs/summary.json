@@ -1,10 +1,10 @@
 {
-  "as_of": "2026-12-15",
+  "as_of": "2026-12-16",
   "lambda_live": 0.36,
-  "fit_rmse_bp_last_year": 3.83,
-  "portfolio_market_value_gbp": 8441274,
-  "portfolio_dv01_gbp": 5945,
-  "portfolio_effective_duration": 7.04,
-  "var_1d_99_gbp": 80730,
-  "es_1d_99_gbp": 88544
+  "fit_rmse_bp_last_year": 3.84,
+  "portfolio_market_value_gbp": 8439458,
+  "portfolio_dv01_gbp": 5923,
+  "portfolio_effective_duration": 7.02,
+  "var_1d_99_gbp": 80434,
+  "es_1d_99_gbp": 88193
 }
